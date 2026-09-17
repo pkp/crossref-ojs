@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2019-11-19T11:05:36+00:00\n"
-"PO-Revision-Date: 2026-08-10 15:11+0000\n"
+"PO-Revision-Date: 2026-09-18 19:59+0000\n"
 "Last-Translator: lena bojcic <lenabojcicck@gmail.com>\n"
 "Language-Team: Serbian (latin) <http://translate.pkp.sfu.ca/projects/plugins/"
 "crossref/sr_Latn/>\n"
@@ -16,7 +16,6 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
 "X-Generator: Weblate 4.18.2\n"
 
-#,fuzzy
 msgid "plugins.importexport.crossref.displayName"
 msgstr "Crossref XML dodatak za izvoz"
 
@@ -33,7 +32,7 @@ msgid "plugins.importexport.crossref.requirements"
 msgstr "Zahtevi"
 
 msgid "plugins.importexport.crossref.requirements.satisfied"
-msgstr "Svi zahtevi za rad dodatka su ispunjeni"
+msgstr "Svi zahtevi dodatka su ispunjeni."
 
 msgid "plugins.importexport.crossref.error.publisherNotConfigured"
 msgstr "Iuzdavač časopisa nije podešen! Morate dodati izdavačku instituciju na <a href=\"{$journalSettingsUrl}\" target=\"_blank\">stranici podešavanja časopisa</a>."
@@ -44,9 +43,8 @@ msgstr "ISSN nije podešen, morate ga dodati na <a href=\"{$journalSettingsUrl}\
 msgid "plugins.importexport.crossref.error.noDOIContentObjects"
 msgstr "Članci nisu obeleženi za dodavanje DOI javnog identifikatora pa stoga nema materijala za deponovanje ili izvoz."
 
-#,fuzzy
 msgid "plugins.importexport.crossref.settings.depositorIntro"
-msgstr "Sledeći elementi su neophodni za supešno deponovanje kod Crossref-a."
+msgstr "Sledeće stavke su neophodne za uspešno Crossref deponovanje."
 
 msgid "plugins.importexport.crossref.settings.form.depositorName"
 msgstr "Ime deponenta"
@@ -63,17 +61,20 @@ msgstr "Unesite imejl adresu deponenta."
 msgid "plugins.importexport.crossref.settings.form.username"
 msgstr "Korisničko ime"
 
-#,fuzzy
 msgid "plugins.importexport.crossref.settings.form.usernameRequired"
-msgstr "Unesite korisničko ime koje je registrovano kod Crossref-a."
+msgstr "Unesite korisničko ime koje ste dobili od Crossref-a."
 
-#,fuzzy
 msgid "plugins.importexport.crossref.settings.form.automaticRegistration.description"
-msgstr "OJS će automatski deponovati DOI-je kod Crossref-a. Imajte na umu da će ovo potrajati neko vreme nakon procesa objavljivanja. U svakom momentu možete proveriti neregistrovane DOI-je."
+msgstr ""
+"OJS će automatski deponovati dodeljene DOI-jeve na Crossref. Imajte u vidu "
+"da obrada može potrajati kraće vreme nakon objavljivanja (npr. u zavisnosti "
+"od konfiguracije vašeg cronjob-a). Možete proveriti sve neregistrovane DOI-"
+"jeve."
 
-#,fuzzy
 msgid "plugins.importexport.crossref.settings.form.testMode.description"
-msgstr "Koristite Crossref test API (okruženje za testiranje) za deponovanje DOI-ja. Ne zaboravite da isključite ovu opciju u proizvodnom okruženju."
+msgstr ""
+"Koristite Crossref testni API (okruženje za testiranje) za deponovanje DOI-"
+"jeva. Molimo vas da ne zaboravite da uklonite ovu opciju u produkciji."
 
 msgid "plugins.importexport.crossref.issues.description"
 msgstr "Napomena: samo brojevi (ne i članci) će ući u opciju za izvoz/deponovanje."
@@ -87,14 +88,12 @@ msgstr "Aktivno"
 msgid "plugins.importexport.crossref.status.markedRegistered"
 msgstr "Obeleži kao aktivno"
 
-#, fuzzy
 msgid "plugins.importexport.crossref.action.export"
-msgstr "Preuzmi XML"
+msgstr "Izvezi"
 
 msgid "plugins.importexport.crossref.action.markRegistered"
 msgstr "Obeleži aktivno"
 
-#,fuzzy
 msgid "plugins.importexport.crossref.senderTask.name"
 msgstr "Crossref zadatak automatske registracije"
 
