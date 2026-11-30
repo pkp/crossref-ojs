@@ -703,21 +703,14 @@ class ArticleCrossrefXmlFilter extends IssueCrossrefXmlFilter
             foreach ($citations as $citation) {
                 /** @var Citation $citation */
                 $rawCitation = strip_tags($citation->getRawCitation());
-                $isStructured = $citation->isStructured();
                 if (!empty($rawCitation)) {
                     $citationNode = $doc->createElementNS($deployment->getNamespace(), 'citation');
                     $citationNode->setAttribute('key', $citation->getId());
-                    if ($isStructured) {
-                        $this->appendStructuredCitationElements($doc, $citationNode, $citation);
-                    } elseif ($citationDoi = $citation->getData('doi')) {
-                        $node = $doc->createElementNS($deployment->getNamespace(), 'doi');
-                        $node->appendChild($doc->createTextNode($citationDoi));
-                        $citationNode->appendChild($node);
-                    } else {
-                        $node = $doc->createElementNS($deployment->getNamespace(), 'unstructured_citation');
-                        $node->appendChild($doc->createTextNode($rawCitation));
-                        $citationNode->appendChild($node);
-                    }
+                    // Crossref uses a given DOI without matching, so the other metadata lets others verify it
+                    $this->appendStructuredCitationElements($doc, $citationNode, $citation);
+                    $node = $doc->createElementNS($deployment->getNamespace(), 'unstructured_citation');
+                    $node->appendChild($doc->createTextNode($rawCitation));
+                    $citationNode->appendChild($node);
                     $citationListNode->appendChild($citationNode);
                 }
             }
@@ -746,7 +739,7 @@ class ArticleCrossrefXmlFilter extends IssueCrossrefXmlFilter
             $parentNode->appendChild($journalTitleNode);
         }
         if ($authors = $citation->getData('authors')) {
-            $firstAuthorNames = $authors[0]['givenName'] ? [$authors[0]['givenName']] : [];
+            $firstAuthorNames = ($authors[0]['givenName'] ?? '') ? [$authors[0]['givenName']] : [];
             if ($authors[0]['familyName'] ?? '') {
                 $firstAuthorNames[] = $authors[0]['familyName'];
             }
