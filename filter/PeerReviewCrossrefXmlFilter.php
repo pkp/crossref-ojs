@@ -305,7 +305,9 @@ class PeerReviewCrossrefXmlFilter extends NativeExportFilter
             return null;
         }
         $deployment = $this->getDeployment();
-        return $doc->createElementNS($deployment->getNamespace(), 'competing_interest_statement', htmlspecialchars($reviewAssignment->getCompetingInterests(), ENT_COMPAT, 'UTF-8'));
+        $competingInterestNode = $doc->createElementNS($deployment->getNamespace(), 'competing_interest_statement');
+        $this->appendFaceMarkup($doc, $competingInterestNode, $reviewAssignment->getCompetingInterests());
+        return $competingInterestNode->hasChildNodes() ? $competingInterestNode : null;
     }
 
     /**

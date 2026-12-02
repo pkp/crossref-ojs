@@ -49,7 +49,31 @@ class PeerReviewCompetingInterestTest extends PKPTestCase
             'anonymous review' => [ReviewAssignment::SUBMISSION_REVIEW_METHOD_ANONYMOUS, 'Former colleague of the first author', null],
             'double-anonymous review' => [ReviewAssignment::SUBMISSION_REVIEW_METHOD_DOUBLEANONYMOUS, 'Former colleague of the first author', null],
             'open review without statement' => [ReviewAssignment::SUBMISSION_REVIEW_METHOD_OPEN, null, null],
+            'open review with an empty paragraph' => [ReviewAssignment::SUBMISSION_REVIEW_METHOD_OPEN, '<p>&nbsp;</p>', null],
         ];
+    }
+
+    public static function competingInterestMarkupProvider(): array
+    {
+        return [
+            'paragraphs' => ['<p>Former colleague of the first author.</p><p>Same &amp; <i>institute</i>.</p>', 'Former colleague of the first author. Same &amp; <i>institute</i>.'],
+            'list' => ["<p>Funding:</p>\n<ul>\n<li>Grant X</li>\n<li>Employer Y</li>\n</ul>", 'Funding: Grant X; Employer Y'],
+            'line break and link' => ['<p>See<br><a href="https://example.org">statement</a></p>', 'See statement'],
+            'typed angle brackets stay text' => ['<p>a &lt;b&gt; c</p>', 'a &lt;b&gt; c'],
+        ];
+    }
+
+    #[DataProvider('competingInterestMarkupProvider')]
+    public function testCompetingInterestStatementMarkup(string $competingInterests, string $expected): void
+    {
+        $reviewAssignment = new ReviewAssignment();
+        $reviewAssignment->setReviewMethod(ReviewAssignment::SUBMISSION_REVIEW_METHOD_OPEN);
+        $reviewAssignment->setCompetingInterests($competingInterests);
+
+        $doc = new DOMDocument();
+        $node = $this->filter->createCompetingInterestNode($doc, $reviewAssignment);
+
+        $this->assertSame($expected, preg_replace('/^<competing_interest_statement[^>]*>|<\/competing_interest_statement>$/', '', $doc->saveXML($node)));
     }
 
     #[DataProvider('competingInterestProvider')]

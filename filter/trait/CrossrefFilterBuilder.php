@@ -95,6 +95,8 @@ trait CrossrefFilterBuilder
 
     /**
      * Append stored HTML (e.g. a publication title) to a node, keeping the tags Crossref accepts as face markup.
+     * The HTML is first reduced to allowed_html, as on the website. Face markup is inline only, so line breaks and
+     * the remaining paragraphs and other blocks become a space, and list items are separated by "; ".
      */
     public function appendFaceMarkup(DOMDocument $doc, DOMElement $parent, string $html): void
     {
@@ -107,22 +109,54 @@ trait CrossrefFilterBuilder
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $body = $source->getElementsByTagName('body')->item(0);
-        if ($body) {
-            $this->copyFaceMarkup($doc, $parent, $body);
+        if (!$body) {
+            return;
+        }
+        $fragment = $doc->createDocumentFragment();
+        $this->copyFaceMarkup($doc, $fragment, $body);
+
+        // Collapse runs of whitespace, non-breaking spaces (e.g. of empty paragraphs) included, into one space,
+        // also across text nodes, and trim both ends
+        $textNodes = iterator_to_array((new \DOMXPath($doc))->query('.//text()', $fragment));
+        $afterSpace = true;
+        foreach ($textNodes as $textNode) {
+            $text = preg_replace('/[ \t\n\r\f\v\x{00A0}]+/u', ' ', $textNode->nodeValue);
+            if ($afterSpace && str_starts_with($text, ' ')) {
+                $text = substr($text, 1);
+            }
+            $textNode->nodeValue = $text;
+            if ($text !== '') {
+                $afterSpace = str_ends_with($text, ' ');
+            }
+        }
+        foreach (array_reverse($textNodes) as $textNode) {
+            if ($textNode->nodeValue !== '') {
+                $textNode->nodeValue = rtrim($textNode->nodeValue, ' ');
+                break;
+            }
+        }
+
+        if ($fragment->textContent !== '') {
+            $parent->appendChild($fragment);
         }
     }
 
     /**
      * Copy the children of an HTML node into a Crossref node: face markup is kept, other tags are dropped and their text kept.
      */
-    private function copyFaceMarkup(DOMDocument $doc, DOMElement $parent, \DOMNode $from): void
+    private function copyFaceMarkup(DOMDocument $doc, \DOMNode $parent, \DOMNode $from): void
     {
         /** @var CrossrefExportDeployment $deployment */
         $deployment = $this->getDeployment();
         $faces = ['b', 'strong', 'i', 'em', 'u', 'sup', 'sub'];
+        $blocks = ['p', 'div', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'blockquote', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'tr', 'td', 'th'];
+        $isList = in_array(strtolower($from->nodeName), ['ul', 'ol']);
         foreach ($from->childNodes as $child) {
             if ($child instanceof \DOMText) {
-                $parent->appendChild($doc->createTextNode($child->nodeValue));
+                // Whitespace between list items would end up in front of the "; "
+                if (!$isList || trim($child->nodeValue) !== '') {
+                    $parent->appendChild($doc->createTextNode($child->nodeValue));
+                }
             } elseif ($child instanceof DOMElement) {
                 $name = strtolower($child->nodeName);
                 if ($name === 'br') {
@@ -130,6 +164,18 @@ trait CrossrefFilterBuilder
                 } elseif (in_array($name, $faces)) {
                     $parent->appendChild($node = $doc->createElementNS($deployment->getNamespace(), $name));
                     $this->copyFaceMarkup($doc, $node, $child);
+                } elseif ($name === 'li') {
+                    $previousIsItem = strtolower($child->previousElementSibling?->nodeName ?? '') === 'li';
+                    $nextIsItem = strtolower($child->nextElementSibling?->nodeName ?? '') === 'li';
+                    $parent->appendChild($doc->createTextNode($previousIsItem ? '; ' : ' '));
+                    $this->copyFaceMarkup($doc, $parent, $child);
+                    if (!$nextIsItem) {
+                        $parent->appendChild($doc->createTextNode(' '));
+                    }
+                } elseif (in_array($name, $blocks)) {
+                    $parent->appendChild($doc->createTextNode(' '));
+                    $this->copyFaceMarkup($doc, $parent, $child);
+                    $parent->appendChild($doc->createTextNode(' '));
                 } else {
                     $this->copyFaceMarkup($doc, $parent, $child);
                 }
