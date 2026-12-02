@@ -505,8 +505,10 @@ class ArticleCrossrefXmlFilter extends IssueCrossrefXmlFilter
         foreach ($abstracts as $lang => $abstract) {
             $abstractNode = $doc->createElementNS($deployment->getJATSNamespace(), 'jats:abstract');
             $abstractNode->setAttributeNS($deployment->getXMLNamespace(), 'xml:lang', LocaleConversion::toBcp47($lang));
-            $abstractNode->appendChild($doc->createElementNS($deployment->getJATSNamespace(), 'jats:p', htmlspecialchars(html_entity_decode(strip_tags($abstract), ENT_COMPAT, 'UTF-8'), ENT_COMPAT, 'utf-8')));
-            $parentNode->appendChild($abstractNode);
+            $this->appendJatsContent($doc, $abstractNode, (string) $abstract);
+            if ($abstractNode->hasChildNodes()) {
+                $parentNode->appendChild($abstractNode);
+            }
         }
     }
 
