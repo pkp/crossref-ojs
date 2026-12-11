@@ -68,6 +68,18 @@ class TitleFaceMarkupTest extends PKPTestCase
             'script content is removed' => ['safe<script>alert(1)</script> text', 'safe text'],
             'other tags are dropped and the text kept' => ['<span>a</span> <a href="https://example.org">b</a>', 'a b'],
             'prefix with an apostrophe' => ['L&#039; title', 'L\' title'],
+            'paragraphs are separated by a space' => ["<p>First.</p>\n<p>Second <b>bold</b>.</p>", 'First. Second <b>bold</b>.'],
+            'list items are separated by a semicolon' => ["<p>Aims:</p>\n<ul>\n<li>b</li>\n<li><i>c</i></li>\n</ul>\n<p>End.</p>", 'Aims: b; <i>c</i> End.'],
+            'blocks not in allowed_html are removed by it, their text kept' => ['<h2>A</h2><div>B</div>', 'AB'],
+            'blocks not in allowed_html with whitespace between' => ["<h2>A</h2>\n<div>B</div>", 'A B'],
+            'empty paragraph between paragraphs' => ["<p>a</p>\n<p>&nbsp;</p>\n<p>b</p>", 'a b'],
+            'non-breaking space next to a space' => ['a <b>&nbsp;x</b>', 'a <b>x</b>'],
+            'pasted markup loses its attributes' => ['<p class="MsoNormal"><span style="font-family: Calibri">x <i style="color: red">y</i></span></p>', 'x <i>y</i>'],
+            'spaces are collapsed and trimmed' => [" <p> a  \n b </p> ", 'a b'],
+            'space inside face markup is kept' => ['a<i> b </i>c', 'a<i> b </i>c'],
+            'non-breaking space becomes a space' => ['10&nbsp;kg', '10 kg'],
+            'non-breaking spaces at the ends are trimmed' => ['<p>&nbsp;</p><p>a</p><p>&nbsp;</p>', 'a'],
+            'only empty markup' => ['<p> </p><p><b></b></p><p>&nbsp;</p>', ''],
             'empty' => ['', ''],
         ];
     }
