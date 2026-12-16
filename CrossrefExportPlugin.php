@@ -239,10 +239,7 @@ class CrossrefExportPlugin extends DOIPubIdExportPlugin
             // Supply an exportErrors array because otherwise exportXML() will echo out export errors
             $exportErrors = [];
             $exportXml = $this->exportXML([$object], $filter, $context, $noValidation, $exportErrors);
-            // Only schema validity errors (libxml XML_SCHEMAV_* codes) mean invalid XML; if the schema could not be loaded, let Crossref validate it
-            $validityErrors = array_filter($exportErrors, fn (\LibXMLError $error) => $error->code >= 1800 && $error->code < 1900);
-            if (!empty($validityErrors)) {
-                $messages = array_unique(array_map(fn (\LibXMLError $error) => trim($error->message), $validityErrors));
+            if ($messages = $this->getSchemaValidityErrorMessages($exportErrors)) {
                 $failedMsg = __('plugins.importexport.crossref.export.error.validation') . PHP_EOL . implode(PHP_EOL, $messages);
                 $this->updateDepositStatus($context, $object, Doi::STATUS_ERROR, null, $failedMsg);
                 $resultErrors[] = [['plugins.importexport.crossref.export.error.validation']];
