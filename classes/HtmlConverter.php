@@ -207,6 +207,10 @@ class HtmlConverter
      */
     private function appendSegments(DOMDocument $doc, DOMNode $parent, array $segments): void
     {
+        if ($segments) {
+            // With formatOutput, libxml puts line breaks and spaces between child elements unless there is a text node, even an empty one
+            $parent->appendChild($doc->createTextNode(''));
+        }
         // Formatting elements open at the end of the content so far, outermost first
         $open = [];
         foreach ($segments as ['text' => $text, 'formats' => $formats]) {

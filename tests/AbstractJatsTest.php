@@ -46,9 +46,10 @@ class AbstractJatsTest extends PKPTestCase
     /**
      * Returns the inner XML of a <jats:abstract> element built from the given stored HTML.
      */
-    private function createAbstractContent(string $html): string
+    private function createAbstractContent(string $html, bool $formatOutput = false): string
     {
         $doc = new DOMDocument();
+        $doc->formatOutput = $formatOutput;
         $doc->appendChild($node = $doc->createElementNS(CrossrefExportDeployment::CROSSREF_XMLNS_JATS, 'jats:abstract'));
         $this->filter->appendJatsContent($doc, $node, $html);
         $xml = '';
@@ -114,5 +115,16 @@ class AbstractJatsTest extends PKPTestCase
     public function testAppendJatsContent(string $html, string $expected): void
     {
         $this->assertSame($expected, $this->createAbstractContent($html));
+    }
+
+    /**
+     * The export is written with formatOutput, which must not add line breaks or spaces to a paragraph's text.
+     */
+    public function testFormatOutputKeepsParagraphText(): void
+    {
+        $this->assertSame(
+            '<jats:p><jats:italic>a<jats:bold>b</jats:bold></jats:italic><jats:bold>c</jats:bold></jats:p>',
+            $this->createAbstractContent('<p><em>a<strong>b</strong></em><strong>c</strong></p>', true)
+        );
     }
 }
