@@ -292,6 +292,10 @@ class IssueCrossrefXmlFilter extends \PKP\plugins\importexport\native\filter\Nat
         $body = $source->getElementsByTagName('body')->item(0);
         if ($body) {
             $this->copyFaceMarkup($doc, $parent, $body);
+            if ($parent->hasChildNodes()) {
+                // With formatOutput, libxml puts line breaks and spaces between child elements unless there is a text node, even an empty one
+                $parent->appendChild($doc->createTextNode(''));
+            }
         }
     }
 
