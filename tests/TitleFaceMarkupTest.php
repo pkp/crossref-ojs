@@ -48,6 +48,8 @@ class TitleFaceMarkupTest extends PKPTestCase
     private function createTitleContent(string $html): string
     {
         $doc = new DOMDocument();
+        // As in the export, where it must not add line breaks or spaces to the title
+        $doc->formatOutput = true;
         $node = $doc->createElementNS(CrossrefExportDeployment::CROSSREF_XMLNS, 'title');
         $this->filter->appendFaceMarkup($doc, $node, $html);
         $xml = $doc->saveXML($node);
@@ -61,6 +63,7 @@ class TitleFaceMarkupTest extends PKPTestCase
             'bare ampersand of an older title' => ['Hansen & Pinto: Reason Reclaimed', 'Hansen &amp; Pinto: Reason Reclaimed'],
             'italic word' => ['trees &amp; <i>shrubs</i>', 'trees &amp; <i>shrubs</i>'],
             'typed angle brackets stay text' => ['a &lt;b&gt; c', 'a &lt;b&gt; c'],
+            'only face markup' => ['<i>a<b>b</b></i><b>c</b>', '<i>a<b>b</b></i><b>c</b>'],
             'strong and em are kept' => ['<strong>x</strong><em>y</em>', '<strong>x</strong><em>y</em>'],
             'all supported face markup is kept' => ['<b>1</b><i>2</i><u>3</u><sup>4</sup><sub>5</sub>', '<b>1</b><i>2</i><u>3</u><sup>4</sup><sub>5</sub>'],
             'line break becomes a space' => ['first<br>second<br />third', 'first second third'],
