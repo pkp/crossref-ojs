@@ -720,21 +720,14 @@ class ArticleCrossrefXmlFilter extends IssueCrossrefXmlFilter
             foreach ($citations as $citation) {
                 /** @var Citation $citation */
                 $rawCitation = strip_tags($citation->getRawCitation());
-                $isStructured = $citation->isStructured();
                 if (!empty($rawCitation)) {
                     $citationNode = $doc->createElementNS($deployment->getNamespace(), 'citation');
                     $citationNode->setAttribute('key', $citation->getId());
-                    if ($isStructured) {
-                        $this->appendStructuredCitationElements($doc, $citationNode, $citation);
-                    } elseif ($citationDoi = $citation->getData('doi')) {
-                        $node = $doc->createElementNS($deployment->getNamespace(), 'doi');
-                        $node->appendChild($doc->createTextNode($citationDoi));
-                        $citationNode->appendChild($node);
-                    } else {
-                        $node = $doc->createElementNS($deployment->getNamespace(), 'unstructured_citation');
-                        $node->appendChild($doc->createTextNode($rawCitation));
-                        $citationNode->appendChild($node);
-                    }
+                    // Crossref uses a given DOI without matching, so the other metadata lets others verify it
+                    $this->appendStructuredCitationElements($doc, $citationNode, $citation);
+                    $node = $doc->createElementNS($deployment->getNamespace(), 'unstructured_citation');
+                    $node->appendChild($doc->createTextNode($rawCitation));
+                    $citationNode->appendChild($node);
                     $citationListNode->appendChild($citationNode);
                 }
             }
@@ -750,8 +743,10 @@ class ArticleCrossrefXmlFilter extends IssueCrossrefXmlFilter
         /** @var CrossrefExportDeployment $deployment */
         $deployment = $this->getDeployment();
 
-        if ($issn = $citation->getData('sourceIssn')) {
-            $issnNode = $doc->createElementNS($deployment->getNamespace(), 'issn', $issn);
+        $issn = strtoupper(trim((string) $citation->getData('sourceIssn')));
+        if (preg_match('/^\d{4}-?\d{3}[\dX]$/', $issn)) {
+            $issnNode = $doc->createElementNS($deployment->getNamespace(), 'issn');
+            $issnNode->appendChild($doc->createTextNode($issn));
             $parentNode->appendChild($issnNode);
         }
         if (
@@ -763,7 +758,7 @@ class ArticleCrossrefXmlFilter extends IssueCrossrefXmlFilter
             $parentNode->appendChild($journalTitleNode);
         }
         if ($authors = $citation->getData('authors')) {
-            $firstAuthorNames = $authors[0]['givenName'] ? [$authors[0]['givenName']] : [];
+            $firstAuthorNames = ($authors[0]['givenName'] ?? '') ? [$authors[0]['givenName']] : [];
             if ($authors[0]['familyName'] ?? '') {
                 $firstAuthorNames[] = $authors[0]['familyName'];
             }
@@ -774,16 +769,22 @@ class ArticleCrossrefXmlFilter extends IssueCrossrefXmlFilter
                 $parentNode->appendChild($authorNode);
             }
         }
-        if ($volume = $citation->getData('volume')) {
-            $volumeNode = $doc->createElementNS($deployment->getNamespace(), 'volume', $volume);
+        $volume = (string) $citation->getData('volume');
+        if ($this->isValidCitationField($volume)) {
+            $volumeNode = $doc->createElementNS($deployment->getNamespace(), 'volume');
+            $volumeNode->appendChild($doc->createTextNode($volume));
             $parentNode->appendChild($volumeNode);
         }
-        if ($issue = $citation->getData('issue')) {
-            $issueNode = $doc->createElementNS($deployment->getNamespace(), 'issue', $issue);
+        $issue = (string) $citation->getData('issue');
+        if ($this->isValidCitationField($issue)) {
+            $issueNode = $doc->createElementNS($deployment->getNamespace(), 'issue');
+            $issueNode->appendChild($doc->createTextNode($issue));
             $parentNode->appendChild($issueNode);
         }
-        if ($firstPage = $citation->getData('firstPage')) {
-            $firstPageNode = $doc->createElementNS($deployment->getNamespace(), 'first_page', $firstPage);
+        $firstPage = (string) $citation->getData('firstPage');
+        if ($this->isValidCitationField($firstPage)) {
+            $firstPageNode = $doc->createElementNS($deployment->getNamespace(), 'first_page');
+            $firstPageNode->appendChild($doc->createTextNode($firstPage));
             $parentNode->appendChild($firstPageNode);
         }
         if ($date = $citation->getData('date')) {
@@ -817,6 +818,14 @@ class ArticleCrossrefXmlFilter extends IssueCrossrefXmlFilter
             $articleTitleNode->appendChild($doc->createTextNode($articleTitle));
             $parentNode->appendChild($articleTitleNode);
         }
+    }
+
+    /**
+     * Whether the Crossref schema accepts the value as volume, issue or first page of a citation
+     */
+    protected function isValidCitationField(string $value): bool
+    {
+        return trim($value) !== '' && mb_strlen($value) <= 32;
     }
 
     /**
