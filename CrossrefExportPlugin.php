@@ -248,6 +248,15 @@ class CrossrefExportPlugin extends DOIPubIdExportPlugin
                 $resultErrors[] = [['plugins.importexport.crossref.export.error.validation']];
                 continue;
             }
+            // Do not register a DOI whose resource URL cannot be reached from the public internet
+            // (e.g. base_url left at http://localhost/... on an installation that was set up locally)
+            $nonPublicUrls = $this->getNonPublicResourceUrls($exportXml);
+            if (!empty($nonPublicUrls)) {
+                $failedMsg = __('plugins.importexport.crossref.export.error.nonPublicResourceUrl', ['urls' => implode(', ', $nonPublicUrls)]);
+                $this->updateDepositStatus($context, $object, Doi::STATUS_ERROR, null, $failedMsg);
+                $resultErrors[] = [['plugins.importexport.crossref.export.error.nonPublicResourceUrl', ['urls' => implode(', ', $nonPublicUrls)]]];
+                continue;
+            }
             // Write the XML to a file.
             // export file name example: crossref-20160723-160036-articles-1-1.xml
             $objectFileNamePart = $this->_getObjectFileNamePart($object);
@@ -278,6 +287,39 @@ class CrossrefExportPlugin extends DOIPubIdExportPlugin
             $responseMessage = 'api.dois.400.depositFailed';
             return false;
         }
+    }
+
+    /**
+     * Return the <resource> URLs in a deposit XML whose host is not reachable from the public internet:
+     * localhost, *.localhost, *.local, *.test, *.internal, single-label host names,
+     * and loopback, private, link-local or reserved IP addresses.
+     *
+     * @return string[]
+     */
+    public function getNonPublicResourceUrls(string $xml): array
+    {
+        $urls = [];
+        if (!preg_match_all('#<(?:[A-Za-z0-9_]+:)?resource(?:\s[^>]*)?>([^<]+)</(?:[A-Za-z0-9_]+:)?resource>#', $xml, $matches)) {
+            return $urls;
+        }
+        foreach ($matches[1] as $url) {
+            $url = trim(html_entity_decode($url, ENT_QUOTES | ENT_XML1, 'UTF-8'));
+            $host = strtolower(trim((string) parse_url($url, PHP_URL_HOST), '[].'));
+            if ($host === '') {
+                $urls[] = $url;
+                continue;
+            }
+            if (filter_var($host, FILTER_VALIDATE_IP)) {
+                if (!filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                    $urls[] = $url;
+                }
+                continue;
+            }
+            if ($host === 'localhost' || !str_contains($host, '.') || preg_match('/\.(localhost|local|test|internal|invalid|example|lan|home\.arpa)$/', $host)) {
+                $urls[] = $url;
+            }
+        }
+        return array_values(array_unique($urls));
     }
 
     /**

@@ -171,6 +171,9 @@ msgstr "Please check that your Crossref credentials are correct and try again."
 msgid "plugins.importexport.crossref.export.error.validation"
 msgstr "The XML is not valid against the Crossref schema and was not deposited. Validation errors:"
 
+msgid "plugins.importexport.crossref.export.error.nonPublicResourceUrl"
+msgstr "The DOI was not deposited because its resource URL is not reachable from the public internet: {$urls}. Check base_url in config.inc.php (it may still point to a local or test address), then deposit again."
+
 msgid "plugins.importexport.crossref.register.success.warning"
 msgstr "Registration was successful but the following warning occurred: '{$param}'."
 
