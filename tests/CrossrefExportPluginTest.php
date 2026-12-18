@@ -157,4 +157,34 @@ class CrossrefExportPluginTest extends PKPTestCase
 
         $this->assertTrue($plugin->depositXML($objects, $context, $this->filename));
     }
+
+    /**
+     * Resource URLs on local or private hosts are reported, public ones are not
+     */
+    public function testNonPublicResourceUrlsAreReported(): void
+    {
+        $plugin = Mockery::mock(CrossrefExportPlugin::class)->makePartial();
+        $blocked = [
+            'http://localhost/ojs3/index.php/journal/article/view/589',
+            'http://localhost:8080/index.php/journal/article/view/1',
+            'http://192.168.9.30/index.php/journal/article/view/4489',
+            'http://10.206.1.42/index.php/journal/article/view/8148',
+            'http://172.16.0.5/index.php/journal/article/view/1',
+            'http://[::1]/index.php/journal/article/view/1',
+            'http://ojs.local/index.php/journal/article/view/1',
+            'http://server/index.php/journal/article/view/1',
+        ];
+        $allowed = [
+            'https://journal.example.ac.id/index.php/journal/article/view/1',
+            'https://journals.example.org/index.php/j/article/download/1/2?x=1&amp;y=2',
+        ];
+        foreach ($blocked as $url) {
+            $xml = '<doi_batch><doi_data><doi>10.1234/x</doi><resource>' . $url . '</resource></doi_data></doi_batch>';
+            self::assertSame([$url], $plugin->getNonPublicResourceUrls($xml), $url);
+        }
+        foreach ($allowed as $url) {
+            $xml = '<doi_batch><doi_data><doi>10.1234/x</doi><resource mime_type="application/pdf">' . $url . '</resource></doi_data></doi_batch>';
+            self::assertSame([], $plugin->getNonPublicResourceUrls($xml), $url);
+        }
+    }
 }
