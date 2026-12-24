@@ -212,7 +212,7 @@ class CrossrefCitationDoiHandler
                     }
                     $citation = $citationsToCheck[$key];
                     $citation->setData('doi', $matchedReference['doi']);
-                    Repo::citation()->edit($citation, []);
+                    Repo::citation()->editMetadata($citation);
                 }
             }
             // Only remove the auto check setting if all API calls succeeded,
